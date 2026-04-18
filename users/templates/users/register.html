@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Регистрация — FinTracker{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+    <div style="width:100%;max-width:420px;padding:0 16px;">
+        <div class="text-center mb-4">
+            <div class="auth-logo">
+                <i class="bi bi-bar-chart-fill text-white fs-3"></i>
+            </div>
+            <h2 class="text-white fw-bold mb-1">FinTracker</h2>
+            <p style="color:rgba(255,255,255,0.6);font-size:0.875rem;">Создай аккаунт бесплатно</p>
+        </div>
+
+        <div class="auth-card">
+            <h5>Регистрация</h5>
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                {% for field in form %}
+                <div class="mb-3">
+                    <label class="auth-field-label">{{ field.label }}</label>
+
+                    {% if field.field.widget.input_type == 'password' %}
+                    <div style="position:relative;">
+                        <input type="password"
+                               name="{{ field.html_name }}"
+                               id="id_{{ field.html_name }}"
+                               class="form-control auth-input"
+                               placeholder="{{ field.label }}"
+                               style="padding-right:46px;">
+                        <button type="button"
+                                onclick="togglePassword('id_{{ field.html_name }}', this)"
+                                style="position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;padding:0;color:rgba(255,255,255,0.45);transition:color 0.2s;">
+                            <i class="bi bi-eye" style="font-size:1rem;"></i>
+                        </button>
+                    </div>
+                    {% else %}
+                    <input type="{{ field.field.widget.input_type }}"
+                           name="{{ field.html_name }}"
+                           class="form-control auth-input"
+                           placeholder="{{ field.label }}"
+                           {% if field.value %}value="{{ field.value }}"{% endif %}>
+                    {% endif %}
+
+                    {% if field.errors %}
+                    <span class="auth-field-error">{{ field.errors.0 }}</span>
+                    {% endif %}
+                    {% if field.help_text %}
+                    <span class="auth-help">{{ field.help_text }}</span>
+                    {% endif %}
+                </div>
+                {% endfor %}
+
+                <button type="submit" class="auth-btn mt-2">
+                    <i class="bi bi-person-plus me-2"></i>Создать аккаунт
+                </button>
+            </form>
+
+            <div class="auth-footer">
+                Уже есть аккаунт? <a href="{% url 'users:login' %}">Войти</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function togglePassword(inputId, btn) {
+    const input = document.getElementById(inputId);
+    const icon  = btn.querySelector('i');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('bi-eye', 'bi-eye-slash');
+        btn.style.color = 'rgba(255,255,255,0.8)';
+    } else {
+        input.type = 'password';
+        icon.classList.replace('bi-eye-slash', 'bi-eye');
+        btn.style.color = 'rgba(255,255,255,0.45)';
+    }
+}
+</script>
+{% endblock %}

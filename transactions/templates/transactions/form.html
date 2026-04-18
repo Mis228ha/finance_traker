@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} — FinTracker{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-md-7 col-lg-6">
+        <div class="card-modern">
+            <div class="card-header">
+                <i class="bi bi-{% if transaction %}pencil{% else %}plus-circle{% endif %} me-2 text-primary"></i>{{ title }}
+            </div>
+            <div class="p-4">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger rounded-3 mb-3" style="font-size:0.875rem;">
+                        {% for error in form.non_field_errors %}<div><i class="bi bi-exclamation-triangle me-1"></i>{{ error }}</div>{% endfor %}
+                    </div>
+                    {% endif %}
+
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="font-size:0.85rem;">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                        <div class="text-danger mt-1" style="font-size:0.8rem;">{{ field.errors.0 }}</div>
+                        {% endif %}
+                        {% if field.name == 'category' %}
+                        <div class="mt-1" style="font-size:0.75rem;color:#94a3b8;">
+                            Нет подходящей? <a href="{% url 'categories:create' %}">Создать категорию</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn-primary-custom flex-grow-1">
+                            <i class="bi bi-check-lg"></i>
+                            {% if transaction %}Сохранить{% else %}Добавить{% endif %}
+                        </button>
+                        <a href="{% url 'transactions:list' %}" class="btn btn-light px-4">Отмена</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

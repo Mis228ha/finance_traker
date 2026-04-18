@@ -1,0 +1,186 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FinTracker{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="{% static 'css/main.css' %}" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{% if user.is_authenticated %}
+
+<div id="sidebarOverlay"
+     onclick="document.getElementById('sidebar').classList.remove('show');this.style.display='none';"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:999;"></div>
+
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <div class="d-flex align-items-center gap-2">
+            <div class="brand-logo">
+                <i class="bi bi-bar-chart-fill text-white" style="font-size:1rem;"></i>
+            </div>
+            <div>
+                <div class="brand-name">FinTracker</div>
+                <div class="brand-sub">Personal Finance</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar-user">
+        <div class="d-flex align-items-center gap-2">
+            <div class="avatar">{{ user.username|first|upper }}</div>
+            <div>
+                <div class="username">{{ user.username }}</div>
+                <div class="user-label">{{ currency_code }} {{ currency_symbol }}</div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <span class="nav-section-label">Главное</span>
+        <a href="{% url 'analytics:dashboard' %}"
+           class="sidebar-link {% if request.resolver_match.namespace == 'analytics' %}active{% endif %}">
+            <i class="bi bi-speedometer2"></i> Дашборд
+        </a>
+        <a href="{% url 'transactions:list' %}"
+           class="sidebar-link {% if request.resolver_match.namespace == 'transactions' and request.resolver_match.url_name == 'list' %}active{% endif %}">
+            <i class="bi bi-arrow-left-right"></i> Транзакции
+        </a>
+
+        <span class="nav-section-label mt-2">Управление</span>
+        <a href="{% url 'transactions:create' %}" class="sidebar-link">
+            <i class="bi bi-plus-circle"></i> Добавить запись
+        </a>
+        <a href="{% url 'categories:list' %}"
+           class="sidebar-link {% if request.resolver_match.namespace == 'categories' %}active{% endif %}">
+            <i class="bi bi-tag"></i> Категории
+        </a>
+
+        <span class="nav-section-label mt-2">Настройки</span>
+
+        <!-- Смена валюты -->
+
+        <div class="px-2 mb-2">
+            <form method="post" action="{% url 'users:change_currency' %}">
+                {% csrf_token %}
+                <select name="currency" class="currency-select"
+                        onchange="this.form.submit()">
+                    <option value="RUB" {% if currency_code == 'RUB' %}selected{% endif %}>₽ Рубль</option>
+                    <option value="USD" {% if currency_code == 'USD' %}selected{% endif %}>$ Доллар</option>
+                    <option value="EUR" {% if currency_code == 'EUR' %}selected{% endif %}>€ Евро</option>
+                    <option value="KZT" {% if currency_code == 'KZT' %}selected{% endif %}>₸ Тенге</option>
+                    <option value="GBP" {% if currency_code == 'GBP' %}selected{% endif %}>£ Фунт</option>
+                </select>
+            </form>
+        </div>
+
+        <!-- Авто-очистка -->
+        <form method="post" action="{% url 'users:toggle_auto_reset' %}">
+            {% csrf_token %}
+            <button type="submit" class="sidebar-link w-100 border-0 text-start"
+                    style="background:transparent;cursor:pointer;">
+                <i class="bi bi-{% if auto_reset %}toggle-on text-success{% else %}toggle-off{% endif %}"></i>
+                Авто-очистка
+            </button>
+        </form>
+
+        <!-- Очистить вручную -->
+        <a href="#" class="sidebar-link" data-bs-toggle="modal" data-bs-target="#clearModal">
+            <i class="bi bi-trash"></i> Очистить данные
+        </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+        <a href="{% url 'users:logout' %}" class="sidebar-link">
+            <i class="bi bi-box-arrow-left"></i> Выйти
+        </a>
+    </div>
+</aside>
+
+<div class="main-wrapper">
+    <header class="topbar">
+        <div class="d-flex align-items-center gap-3">
+            <button class="btn btn-sm btn-light d-md-none" id="menuToggle">
+                <i class="bi bi-list fs-5"></i>
+            </button>
+            <span class="topbar-title">{% block page_title %}FinTracker{% endblock %}</span>
+        </div>
+        <a href="{% url 'transactions:create' %}" class="btn-primary-custom">
+            <i class="bi bi-plus-lg"></i> Добавить
+        </a>
+    </header>
+    <main class="content-area">
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+<!-- Modal: очистка данных -->
+<div class="modal fade" id="clearModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:16px;border:none;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-600">
+                    <i class="bi bi-trash text-danger me-2"></i>Очистить данные
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted" style="font-size:0.875rem;">
+                    Выберите что удалить. Это действие необратимо.
+                </p>
+                <form method="post" action="{% url 'users:clear_transactions' %}">
+                    {% csrf_token %}
+                    <div class="d-flex flex-column gap-2">
+                        <button name="type" value="income" type="submit"
+                                class="btn btn-outline-success text-start">
+                            <i class="bi bi-arrow-down-circle me-2"></i>Удалить все доходы
+                        </button>
+                        <button name="type" value="expense" type="submit"
+                                class="btn btn-outline-danger text-start">
+                            <i class="bi bi-arrow-up-circle me-2"></i>Удалить все расходы
+                        </button>
+                        <button name="type" value="all" type="submit"
+                                class="btn btn-danger text-start">
+                            <i class="bi bi-x-circle me-2"></i>Удалить всё
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button class="btn btn-light" data-bs-dismiss="modal">Отмена</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div>{% block auth_content %}{% endblock %}</div>
+{% endif %}
+
+<div class="messages-wrapper">
+    {% for message in messages %}
+    <div class="alert alert-modern alert-dismissible fade show
+        {% if message.tags == 'success' %}alert-success
+        {% elif message.tags == 'error' %}alert-danger
+        {% elif message.tags == 'warning' %}alert-warning
+        {% else %}alert-info{% endif %}" role="alert">
+        {% if message.tags == 'success' %}<i class="bi bi-check-circle me-2"></i>
+        {% elif message.tags == 'error' %}<i class="bi bi-x-circle me-2"></i>
+        {% else %}<i class="bi bi-info-circle me-2"></i>{% endif %}
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/main.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

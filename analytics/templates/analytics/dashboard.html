@@ -1,0 +1,314 @@
+{% extends 'base.html' %}
+{% block title %}Панель управления — FinTracker{% endblock %}
+{% block page_title %}Панель управления{% endblock %}
+
+{% block content %}
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-label">Общий баланс</div>
+                    <div class="stat-value {% if balance >= 0 %}amount-income{% else %}amount-expense{% endif %}">
+                        {% if balance > 0 %}+{% endif %}{{ balance|floatformat:0 }} {{ currency_symbol }}
+                    </div>
+                    <div class="stat-sub">За всё время</div>
+                </div>
+                <div class="stat-icon" style="background:var(--accent-soft);">
+                    <i class="bi bi-wallet2" style="color:var(--accent);font-size:1.3rem;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-label">Доходы за месяц</div>
+                    <div class="stat-value amount-income">+{{ month_income|floatformat:0 }} {{ currency_symbol }}</div>
+                    <div class="stat-sub">Текущий месяц</div>
+                </div>
+                <div class="stat-icon" style="background:var(--color-income-soft);">
+                    <i class="bi bi-arrow-down-circle" style="color:var(--color-income);font-size:1.3rem;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-label">Расходы за месяц</div>
+                    <div class="stat-value amount-expense">-{{ month_expense|floatformat:0 }} {{ currency_symbol }}</div>
+                    <div class="stat-sub">Текущий месяц</div>
+                </div>
+                <div class="stat-icon" style="background:var(--color-expense-soft);">
+                    <i class="bi bi-arrow-up-circle" style="color:var(--color-expense);font-size:1.3rem;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-label">Всего доходов</div>
+                    <div class="stat-value" style="color:var(--accent);">{{ total_income|floatformat:0 }} {{ currency_symbol }}</div>
+                    <div class="stat-sub">За всё время</div>
+                </div>
+                <div class="stat-icon" style="background:#EFF4FF;">
+                    <i class="bi bi-piggy-bank" style="color:var(--accent);font-size:1.3rem;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-7">
+        <div class="card-modern h-100">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i>
+                Доходы vs Расходы
+                <span class="ms-auto" style="font-size:0.75rem;font-weight:500;color:var(--text-muted);">Последние 6 месяцев</span>
+            </div>
+            <div class="p-4">
+                <canvas id="barChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-5">
+        <div class="card-modern h-100">
+            <div class="card-header">
+                <i class="bi bi-pie-chart"></i>
+                Расходы по категориям
+                <span class="ms-auto" style="font-size:0.75rem;font-weight:500;color:var(--text-muted);">Этот месяц</span>
+            </div>
+            <div class="p-4">
+                {% if chart_expense_data != '[]' %}
+                <canvas id="pieChart" height="200"></canvas>
+                {% else %}
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M20 7H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/>
+                        <path d="M16 3H8a2 2 0 00-2 2v2h12V5a2 2 0 00-2-2z"/>
+                    </svg>
+                    <p>Нет расходов за этот месяц</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom -->
+<div class="row g-3">
+    <div class="col-12 col-lg-8">
+        <div class="card-modern">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i>
+                Последние транзакции
+                <a href="{% url 'transactions:list' %}" class="ms-auto btn btn-sm"
+                   style="background:var(--accent-soft);color:var(--accent);border-radius:20px;font-size:0.78rem;font-weight:600;border:none;">
+                    Все <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-modern mb-0">
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Категория</th>
+                            <th>Описание</th>
+                            <th class="text-end">Сумма</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in recent_transactions %}
+                        <tr>
+                            <td style="color:var(--text-secondary);font-size:0.82rem;font-weight:500;">
+                                {{ t.date|date:"d M Y" }}
+                            </td>
+                            <td>
+                                {% if t.category %}
+                                <span class="{% if t.type == 'income' %}badge-income{% else %}badge-expense{% endif %}">
+                                    {{ t.category }}
+                                </span>
+                                {% else %}
+                                <span style="color:var(--text-muted);">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-truncate" style="max-width:160px;color:var(--text-secondary);">
+                                {{ t.description|default:"—" }}
+                            </td>
+                            <td class="text-end">
+                                <span class="{% if t.type == 'income' %}amount-income{% else %}amount-expense{% endif %}">
+                                    {% if t.type == 'income' %}+{% else %}−{% endif %}{{ t.amount|floatformat:2 }} {{ currency_symbol }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4">
+                                <div class="empty-state">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                        <rect x="2" y="3" width="20" height="14" rx="2"/>
+                                        <path d="M8 21h8M12 17v4"/>
+                                    </svg>
+                                    <p>Транзакций пока нет</p>
+                                    <a href="{% url 'transactions:create' %}" class="btn-primary-custom" style="font-size:0.82rem;padding:8px 20px;">
+                                        <i class="bi bi-plus-lg"></i> Добавить первую
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="card-modern h-100">
+            <div class="card-header">
+                <i class="bi bi-trophy"></i>Топ расходов (год)
+            </div>
+            <div class="p-4">
+                {% for cat in top_expense_categories %}
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <div style="width:40px;height:40px;background:var(--color-expense-soft);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;">
+                            {{ cat.category__icon|default:"💸" }}
+                        </div>
+                        <div>
+                            <div style="font-size:0.875rem;font-weight:600;color:var(--text-primary);">
+                                {{ cat.category__name|default:"Без категории" }}
+                            </div>
+                            <div style="font-size:0.72rem;color:var(--text-muted);font-weight:500;">
+                                {{ cat.count }} операций
+                            </div>
+                        </div>
+                    </div>
+                    <span class="amount-expense" style="font-size:0.9rem;">−{{ cat.total|floatformat:0 }} {{ currency_symbol }}</span>
+                </div>
+                {% empty %}
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                    <p>Нет данных за этот год</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const sym = "{{ currency_symbol }}";
+
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = '#A3AED0';
+
+// Bar Chart
+const barCtx = document.getElementById('barChart').getContext('2d');
+new Chart(barCtx, {
+    type: 'bar',
+    data: {
+        labels: {{ monthly_labels|safe }},
+        datasets: [
+            {
+                label: 'Доходы',
+                data: {{ monthly_income_data|safe }},
+                backgroundColor: 'rgba(5, 205, 153, 0.15)',
+                borderColor: '#05CD99',
+                borderWidth: 2,
+                borderRadius: 8,
+            },
+            {
+                label: 'Расходы',
+                data: {{ monthly_expense_data|safe }},
+                backgroundColor: 'rgba(238, 93, 80, 0.12)',
+                borderColor: '#EE5D50',
+                borderWidth: 2,
+                borderRadius: 8,
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'top',
+                labels: { font: { size: 12, weight: '600' }, padding: 20, usePointStyle: true }
+            },
+            tooltip: {
+                callbacks: {
+                    label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString('ru')} ${sym}`
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: v => {
+                        if (v === 0) return '0';
+                        if (v >= 1000) return (v/1000).toFixed(0) + 'k ' + sym;
+                        return v + ' ' + sym;
+                    },
+                    font: { size: 11 },
+                    maxTicksLimit: 5,
+                },
+                grid: { color: 'rgba(163, 174, 208, 0.1)', drawBorder: false }
+            },
+            x: {
+                grid: { display: false },
+                ticks: { font: { size: 11 } }
+            }
+        }
+    }
+});
+
+// Pie Chart
+{% if chart_expense_data != '[]' %}
+const pieCtx = document.getElementById('pieChart').getContext('2d');
+new Chart(pieCtx, {
+    type: 'doughnut',
+    data: {
+        labels: {{ chart_expense_labels|safe }},
+        datasets: [{
+            data: {{ chart_expense_data|safe }},
+            backgroundColor: ['#4318FF','#05CD99','#EE5D50','#FFCE20','#6AD2FF','#B0BBD5','#39B8FF','#FF6B6B'],
+            borderWidth: 3,
+            borderColor: '#fff',
+            hoverOffset: 8,
+        }]
+    },
+    options: {
+        responsive: true,
+        cutout: '70%',
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: { font: { size: 11, weight: '600' }, padding: 14, usePointStyle: true }
+            },
+            tooltip: {
+                callbacks: {
+                    label: ctx => ` ${ctx.parsed.toLocaleString('ru')} ${sym}`
+                }
+            }
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}

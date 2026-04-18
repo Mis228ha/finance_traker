@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Категории — FinTracker{% endblock %}
+{% block page_title %}Категории{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <p class="text-muted mb-0" style="font-size:0.875rem;">Управляйте категориями для классификации операций</p>
+    <a href="{% url 'categories:create' %}" class="btn-primary-custom">
+        <i class="bi bi-plus-lg"></i> Новая категория
+    </a>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-md-6">
+        <div class="card-modern">
+            <div class="card-header" style="color:var(--color-income);">
+                <i class="bi bi-arrow-down-circle me-2"></i>Категории доходов
+                <span class="badge ms-1" style="background:#dcfce7;color:#15803d;">{{ income_cats.count }}</span>
+            </div>
+            <div class="p-3">
+                {% for cat in income_cats %}
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <span style="font-size:1.4rem;">{{ cat.icon }}</span>
+                        <span style="font-weight:500;font-size:0.9rem;">{{ cat.name }}</span>
+                    </div>
+                    <div class="d-flex gap-1">
+                        <a href="{% url 'categories:update' cat.pk %}" class="btn btn-sm btn-light"><i class="bi bi-pencil"></i></a>
+                        <a href="{% url 'categories:delete' cat.pk %}" class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></a>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="empty-state"><i class="bi bi-inbox"></i><p>Нет категорий доходов</p></div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6">
+        <div class="card-modern">
+            <div class="card-header" style="color:var(--color-expense);">
+                <i class="bi bi-arrow-up-circle me-2"></i>Категории расходов
+                <span class="badge ms-1" style="background:#fee2e2;color:#b91c1c;">{{ expense_cats.count }}</span>
+            </div>
+            <div class="p-3">
+                {% for cat in expense_cats %}
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <span style="font-size:1.4rem;">{{ cat.icon }}</span>
+                        <span style="font-weight:500;font-size:0.9rem;">{{ cat.name }}</span>
+                    </div>
+                    <div class="d-flex gap-1">
+                        <a href="{% url 'categories:update' cat.pk %}" class="btn btn-sm btn-light"><i class="bi bi-pencil"></i></a>
+                        <a href="{% url 'categories:delete' cat.pk %}" class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></a>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="empty-state"><i class="bi bi-inbox"></i><p>Нет категорий расходов</p></div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

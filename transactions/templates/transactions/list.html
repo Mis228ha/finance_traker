@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% block title %}Транзакции — FinTracker{% endblock %}
+{% block page_title %}Транзакции{% endblock %}
+
+{% block content %}
+
+<!-- Итоги -->
+<div class="row g-3 mb-4">
+    <div class="col-4">
+        <div class="stat-card text-center py-3">
+            <div class="stat-label">Доходы</div>
+            <div class="amount-income" style="font-size:1.4rem;font-weight:700;">+{{ income_total|floatformat:0 }} {{ currency_symbol }}</div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="stat-card text-center py-3">
+            <div class="stat-label">Расходы</div>
+            <div class="amount-expense" style="font-size:1.4rem;font-weight:700;">−{{ expense_total|floatformat:0 }} {{ currency_symbol }}</div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="stat-card text-center py-3">
+            <div class="stat-label">Баланс</div>
+            <div class="{% if balance >= 0 %}amount-income{% else %}amount-expense{% endif %}" style="font-size:1.4rem;font-weight:700;">
+                {% if balance > 0 %}+{% endif %}{{ balance|floatformat:0 }} {{ currency_symbol }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Фильтры -->
+<div class="card-modern mb-4">
+    <div class="card-header">
+        <i class="bi bi-funnel"></i>Фильтры
+    </div>
+    <div class="p-4">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-6 col-md-2">
+                <label class="filter-label">Тип</label>
+                {{ filter_form.type }}
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="filter-label">Период</label>
+                {{ filter_form.period }}
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="filter-label">Категория</label>
+                {{ filter_form.category }}
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="filter-label">С</label>
+                {{ filter_form.date_from }}
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="filter-label">По</label>
+                {{ filter_form.date_to }}
+            </div>
+            <div class="col-6 col-md-2 d-flex gap-2">
+                <button type="submit" class="btn-primary-custom w-100" style="justify-content:center;">
+                    <i class="bi bi-search"></i>
+                </button>
+                <a href="{% url 'transactions:list' %}" class="btn btn-light w-100 d-flex align-items-center justify-content-center" style="border-radius:50px;">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Таблица -->
+<div class="card-modern">
+    <div class="card-header">
+        <i class="bi bi-list-ul"></i>
+        Записей: <strong style="color:var(--accent);">{{ page_obj.paginator.count }}</strong>
+        <a href="{% url 'transactions:create' %}" class="ms-auto btn-primary-custom" style="padding:8px 20px;font-size:0.82rem;">
+            <i class="bi bi-plus-lg"></i> Добавить
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-modern mb-0">
+            <thead>
+                <tr>
+                    <th>Дата</th>
+                    <th>Тип</th>
+                    <th>Категория</th>
+                    <th>Описание</th>
+                    <th class="text-end">Сумма</th>
+                    <th class="text-center">Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in page_obj %}
+                <tr>
+                    <td style="color:var(--text-secondary);font-size:0.82rem;font-weight:500;">
+                        {{ t.date|date:"d.m.Y" }}
+                    </td>
+                    <td>
+                        {% if t.type == 'income' %}
+                        <span class="badge-income"><i class="bi bi-arrow-down-short"></i> Доход</span>
+                        {% else %}
+                        <span class="badge-expense"><i class="bi bi-arrow-up-short"></i> Расход</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if t.category %}{{ t.category }}
+                        {% else %}<span style="color:var(--text-muted);">—</span>{% endif %}
+                    </td>
+                    <td class="text-truncate" style="max-width:200px;color:var(--text-secondary);">
+                        {{ t.description|default:"—" }}
+                    </td>
+                    <td class="text-end">
+                        <span class="{% if t.type == 'income' %}amount-income{% else %}amount-expense{% endif %}">
+                            {% if t.type == 'income' %}+{% else %}−{% endif %}{{ t.amount|floatformat:2 }} {{ currency_symbol }}
+                        </span>
+                    </td>
+                    <td class="text-center">
+                        <a href="{% url 'transactions:update' t.pk %}"
+                           class="btn btn-sm"
+                           style="background:var(--accent-soft);color:var(--accent);border-radius:8px;border:none;">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <a href="{% url 'transactions:delete' t.pk %}"
+                           class="btn btn-sm ms-1"
+                           style="background:var(--color-expense-soft);color:var(--color-expense);border-radius:8px;border:none;">
+                            <i class="bi bi-trash"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                                <path d="M8 21h8M12 17v4"/>
+                            </svg>
+                            <p>Транзакции не найдены</p>
+                            <a href="{% url 'transactions:create' %}" class="btn-primary-custom" style="font-size:0.82rem;padding:8px 20px;">
+                                <i class="bi bi-plus-lg"></i> Добавить первую
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="d-flex justify-content-center py-4 border-top" style="border-color:var(--bg-page)!important;">
+        <nav>
+            <ul class="pagination pagination-sm mb-0 gap-1">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+                    {% endif %}
+                {% endfor %}
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}
